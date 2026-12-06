@@ -21,19 +21,22 @@
   <header class="bar"><span class="dot"></span> Zuidert Ghost <span class="ghost-ico">👻</span></header>
   <div class="home-body">
     <p class="lead">صوّر «بعد» من نفس مكان «قبل» بالضبط.</p>
-    <label class="big-btn">
-      📂 اختر الفيديو أو الصورة القديمة
+    <button id="newBeforeBtn" class="big-btn">📷 شغلة جديدة: صوّر «قبل»</button>
+    <label class="big-btn alt">
+      📂 اختر فيديو أو صورة قديمة
       <input id="fileInput" type="file" accept="video/*,image/*" hidden>
     </label>
-    <h2 id="savedTitle" class="hidden">الصور المحفوظة</h2>
+    <h2 id="savedTitle" class="hidden">الشغلات المحفوظة</h2>
     <div id="savedList" class="saved"></div>
     <details class="howto">
       <summary>كيف أستعمله؟</summary>
       <ol>
-        <li>اختر الفيديو القديم من معرض الصور، واختر اللحظة.</li>
-        <li>تفتح الكاميرا والصورة القديمة شفافة فوقها.</li>
-        <li>حرّك الجوال حتى تتطابق الصورتان. زر «خطوط» يسهّل المطابقة.</li>
-        <li>ثبّت الجوال وصوّر بكاميرا الجوال العادية (نفس العدسة 1x ونفس الاتجاه).</li>
+        <li>أول يوم: «شغلة جديدة»، صوّر «قبل» واكتب ملاحظة عن مكان الحامل.</li>
+        <li>أو اختر فيديو قديمًا من معرض الصور واختر اللحظة.</li>
+        <li>بعدها افتح الشغلة: الصورة القديمة شفافة فوق الكاميرا.</li>
+        <li>حرّك الجوال حتى يصير «التطابق» أخضر والميزان أخضر.</li>
+        <li>صوّر فيديو أو تايم لابس أو صورة، واحفظ في الجوال.</li>
+        <li>بعد الصورة: «↔️ قارن» يصنع لك مقارنة قبل/بعد جاهزة للنشر.</li>
       </ol>
     </details>
   </div>
@@ -59,40 +62,116 @@
       </div>
     </div>
     <input id="refName" class="name-in" placeholder="اسم الشغلة (مثلا: شباك المطبخ)">
+    <textarea id="refNote" class="name-in" rows="2" placeholder="ملاحظة: مكان الحامل، الارتفاع... (اختياري)"></textarea>
     <button id="useFrame" class="big-btn">✓ استعمل هذه الصورة</button>
   </div>
 </section>
 
-<!-- 3. camera with the ghost -->
+<!-- 3. camera -->
 <section id="cam" class="screen cam hidden">
   <div id="stage" class="stage">
     <video id="live" playsinline muted autoplay></video>
     <img id="ghost" class="ghost" alt="">
     <img id="edges" class="ghost edges hidden" alt="">
     <div id="grid" class="grid hidden"><i></i><i></i><i></i><i></i></div>
+    <div id="level" class="level hidden"><i class="l"></i><i class="c"></i><i class="r"></i></div>
+    <div id="flash" class="flash"></div>
   </div>
+  <div id="countdown" class="countdown hidden"></div>
   <div id="rotateHint" class="rotate hidden">↻ لف الجوال<br><small id="rotateText"></small></div>
   <div id="camError" class="cam-error hidden"></div>
 
   <div class="cam-top">
     <button id="camBack" class="icon-btn">→</button>
     <span id="camName" class="cam-name"></span>
+    <button id="noteBtn" class="icon-btn hidden" title="الملاحظة">📝</button>
+    <button id="qualityBtn" class="pill-btn" title="الدقة">HD</button>
+    <button id="timerBtn" class="icon-btn on" title="عد تنازلي 3 ثوان">3⏳</button>
     <button id="gridBtn" class="icon-btn" title="شبكة">#</button>
   </div>
+  <div class="cam-info">
+    <span id="matchBadge" class="badge-pill hidden"></span>
+    <span id="levelText" class="badge-pill hidden"></span>
+  </div>
+  <div id="noteBox" class="note-box hidden">
+    <textarea id="noteEdit" rows="3" placeholder="ملاحظة: مكان الحامل، الارتفاع..."></textarea>
+    <button id="noteSave" class="small-btn">حفظ</button>
+  </div>
+  <div id="recBadge" class="rec-badge hidden"><span class="rdot"></span> <span id="recTime">0:00</span></div>
 
   <div class="cam-bottom">
-    <div class="op-row">
-      <span>👻</span>
-      <input id="opacity" type="range" min="0" max="100" value="50">
-      <span id="opVal">50%</span>
+    <div class="capture-modes">
+      <button id="modeVideo" class="cm on">🎥 فيديو</button>
+      <button id="modeLapse" class="cm">⏱ تايم لابس</button>
+      <span id="lapseOpts" class="lapse-opts hidden">
+        كل
+        <button class="iv on" data-iv="1">1ث</button>
+        <button class="iv" data-iv="2">2ث</button>
+        <button class="iv" data-iv="5">5ث</button>
+      </span>
     </div>
-    <div class="mode-row">
-      <button id="modeGhost" class="mode on">👻 شفاف</button>
-      <button id="modeEdges" class="mode">✏️ خطوط</button>
-      <button id="holdBtn" class="mode hold">👁 اضغط مطوّلًا: القديم</button>
+    <div class="rec-row">
+      <button id="photoBtn" class="round-btn" title="صورة">📸</button>
+      <button id="recBtn" class="rec-btn" title="تصوير"><span></span></button>
+      <button id="ghostToggle" class="round-btn" title="إخفاء/إظهار الشبح">👻</button>
+    </div>
+    <div class="ghost-ctrl" id="ghostCtrl">
+      <div class="op-row">
+        <span>👻</span>
+        <input id="opacity" type="range" min="0" max="100" value="50">
+        <span id="opVal">50%</span>
+      </div>
+      <div class="mode-row">
+        <button id="modeGhost" class="mode on">👻 شفاف</button>
+        <button id="modeEdges" class="mode">✏️ خطوط</button>
+        <button id="holdBtn" class="mode hold">👁 اضغط: القديم</button>
+      </div>
     </div>
   </div>
 </section>
+
+<!-- 4. compare before / after -->
+<section id="compare" class="screen cam hidden">
+  <div id="cmpStage" class="stage">
+    <img id="cmpBefore" alt="">
+    <img id="cmpAfter" alt="">
+    <div id="cmpLine" class="cmp-line"><span>⇆</span></div>
+    <b class="tag tag-l">VOOR</b><b class="tag tag-r">NA</b>
+  </div>
+  <div class="cam-top">
+    <button id="cmpBack" class="icon-btn">→</button>
+    <span class="cam-name">قبل / بعد</span>
+  </div>
+  <div class="cam-bottom">
+    <p class="cmp-hint">اسحب الخط لتقارن</p>
+    <div class="mode-row">
+      <button id="cmpImage" class="mode on">🖼 صورة مقارنة</button>
+      <button id="cmpVideo" class="mode on">🎬 فيديو مقارنة</button>
+    </div>
+  </div>
+</section>
+
+<!-- result sheet -->
+<div id="result" class="result hidden">
+  <div class="result-box">
+    <video id="resultVideo" playsinline controls class="hidden"></video>
+    <img id="resultImg" class="hidden" alt="">
+    <p id="resultInfo" class="hint"></p>
+    <button id="saveBtn" class="big-btn">💾 احفظ في الجوال</button>
+    <p class="hint">iPhone: «Bewaar video / Bewaar afbeelding» · Android: «Galerij» أو «Foto's»</p>
+    <div id="beforeForm" class="before-form hidden">
+      <b>📌 احفظها كصورة «قبل» لهذه الشغلة</b>
+      <input id="bfName" class="name-in" placeholder="اسم الشغلة">
+      <textarea id="bfNote" class="name-in" rows="2" placeholder="ملاحظة: مكان الحامل، الارتفاع..."></textarea>
+      <button id="bfSave" class="small-btn strong">📌 احفظ كـ «قبل»</button>
+    </div>
+    <button id="compareBtn" class="small-btn strong hidden">↔️ قارن مع «قبل»</button>
+    <div class="result-row">
+      <button id="discardBtn" class="small-btn">✕ إغلاق</button>
+      <button id="againBtn" class="small-btn">↺ صوّر من جديد</button>
+    </div>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>
