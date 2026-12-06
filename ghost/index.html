@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1b1b1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ghost">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Zuidert Ghost</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. home -->
+<section id="home" class="screen">
+  <header class="bar"><span class="dot"></span> Zuidert Ghost <span class="ghost-ico">👻</span></header>
+  <div class="home-body">
+    <p class="lead">صوّر «بعد» من نفس مكان «قبل» بالضبط.</p>
+    <label class="big-btn">
+      📂 اختر الفيديو أو الصورة القديمة
+      <input id="fileInput" type="file" accept="video/*,image/*" hidden>
+    </label>
+    <h2 id="savedTitle" class="hidden">الصور المحفوظة</h2>
+    <div id="savedList" class="saved"></div>
+    <details class="howto">
+      <summary>كيف أستعمله؟</summary>
+      <ol>
+        <li>اختر الفيديو القديم من معرض الصور، واختر اللحظة.</li>
+        <li>تفتح الكاميرا والصورة القديمة شفافة فوقها.</li>
+        <li>حرّك الجوال حتى تتطابق الصورتان. زر «خطوط» يسهّل المطابقة.</li>
+        <li>ثبّت الجوال وصوّر بكاميرا الجوال العادية (نفس العدسة 1x ونفس الاتجاه).</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- 2. pick the moment from the old video -->
+<section id="pick" class="screen hidden">
+  <header class="bar">
+    <button id="pickBack" class="icon-btn">→</button>
+    <span>اختر اللحظة</span>
+  </header>
+  <div class="pick-body">
+    <div class="pick-media">
+      <video id="pickVideo" playsinline muted preload="auto"></video>
+      <img id="pickImage" class="hidden" alt="">
+    </div>
+    <div id="pickControls">
+      <input id="pickRange" type="range" min="0" max="1000" value="0">
+      <div class="pick-row">
+        <button id="stepBack" class="small-btn">‹ 0.1</button>
+        <span id="pickTime" class="time">0:00.0</span>
+        <button id="stepFwd" class="small-btn">0.1 ›</button>
+      </div>
+    </div>
+    <input id="refName" class="name-in" placeholder="اسم الشغلة (مثلا: شباك المطبخ)">
+    <button id="useFrame" class="big-btn">✓ استعمل هذه الصورة</button>
+  </div>
+</section>
+
+<!-- 3. camera with the ghost -->
+<section id="cam" class="screen cam hidden">
+  <div id="stage" class="stage">
+    <video id="live" playsinline muted autoplay></video>
+    <img id="ghost" class="ghost" alt="">
+    <img id="edges" class="ghost edges hidden" alt="">
+    <div id="grid" class="grid hidden"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div id="rotateHint" class="rotate hidden">↻ لف الجوال<br><small id="rotateText"></small></div>
+  <div id="camError" class="cam-error hidden"></div>
+
+  <div class="cam-top">
+    <button id="camBack" class="icon-btn">→</button>
+    <span id="camName" class="cam-name"></span>
+    <button id="gridBtn" class="icon-btn" title="شبكة">#</button>
+  </div>
+
+  <div class="cam-bottom">
+    <div class="op-row">
+      <span>👻</span>
+      <input id="opacity" type="range" min="0" max="100" value="50">
+      <span id="opVal">50%</span>
+    </div>
+    <div class="mode-row">
+      <button id="modeGhost" class="mode on">👻 شفاف</button>
+      <button id="modeEdges" class="mode">✏️ خطوط</button>
+      <button id="holdBtn" class="mode hold">👁 اضغط مطوّلًا: القديم</button>
+    </div>
+  </div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
