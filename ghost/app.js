@@ -42,6 +42,27 @@ async function saveFile(blob, name) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+// Android: a direct download lands in the gallery (album "Download") without any extra tap.
+function autoSave(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+let toastTimer = null;
+function toast(text, withCompare) {
+  $('toastText').textContent = text;
+  $('toastCmp').classList.toggle('hidden', !withCompare);
+  $('toast').classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.add('hidden'), withCompare ? 7000 : 3000);
+}
+// after any capture: save to the gallery; a new job also asks to keep it as «before»
+function afterCapture(r) {
+  autoSave(r.blob, r.name);
+  if (!current && lastStill && !$('cam').classList.contains('hidden')) { showResult({ ...r, info: '✓ انحفظ في الاستوديو · ' + (r.info || '') }); return; }
+  toast('✓ انحفظ في الاستوديو' + (r.kind === 'video' ? ' (فيديو)' : ''), !!(current && lastStill && !$('cam').classList.contains('hidden')));
+}
 const safeName = (s) => String(s || 'Zuidert').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 40) || 'Zuidert';
 
 // ---------- home ----------
@@ -467,7 +488,7 @@ $('photoBtn').onclick = async () => {
   const blob = await toJpeg(full, 0.95);
   lastStill = await stillForCompare();
   lastStill.tilt = tiltNow;
-  showResult({ blob, kind: 'image', name: `${safeName(current?.name)} ${today()} ${Date.now() % 100000}.jpg`, info: `${full.width}×${full.height}` });
+  afterCapture({ blob, kind: 'image', name: `${safeName(current?.name)} ${today()} ${Date.now() % 100000}.jpg`, info: `${full.width}×${full.height}` });
 };
 
 function pickMime() {
@@ -506,7 +527,7 @@ function startRecording() {
     releaseAwake();
     const endStill = await stillForCompare().catch(() => null);
     if (endStill && current) lastStill = { ...endStill, tilt: tilt && { ...tilt } };
-    showResult({ blob, kind: 'video', name: `${safeName(current?.name)} ${today()} ${Date.now() % 100000}.${extOf(type)}`, info: `${live.videoWidth}×${live.videoHeight} · ${fmtClock(secs)}` });
+    afterCapture({ blob, kind: 'video', name: `${safeName(current?.name)} ${today()} ${Date.now() % 100000}.${extOf(type)}`, info: `${live.videoWidth}×${live.videoHeight} · ${fmtClock(secs)}` });
   };
   recorder.start(1000);
   recStart = Date.now();
@@ -556,7 +577,7 @@ async function stopLapse() {
   $('recBadge').classList.remove('hidden');
   try {
     const blob = await framesToVideo(L.frames, L.w, L.h, 30, (p) => { $('recTime').textContent = `⚙️ جاري صنع الفيديو ${Math.round(p * 100)}%`; });
-    showResult({ blob, kind: 'video', name: `${safeName(current?.name)} timelapse ${today()} ${Date.now() % 100000}.${extOf(blob.type)}`, info: `تايم لابس · ${L.frames.length} صورة · ${(L.frames.length / 30).toFixed(1)} ث` });
+    afterCapture({ blob, kind: 'video', name: `${safeName(current?.name)} timelapse ${today()} ${Date.now() % 100000}.${extOf(blob.type)}`, info: `تايم لابس · ${L.frames.length} صورة · ${(L.frames.length / 30).toFixed(1)} ث` });
   } catch (e) {
     alert('تعذّر صنع الفيديو: ' + e.message);
   } finally {
@@ -610,11 +631,9 @@ function showResult(r) {
   $('compareBtn').classList.toggle('hidden', !(fromCam && current && lastStill));
   $('againBtn').classList.toggle('hidden', !fromCam);
   $('bfName').value = ''; $('bfNote').value = '';
-  $('saveBtn').textContent = '💾 احفظ في الجوال';
   $('result').classList.remove('hidden');
 }
 function closeResult() { $('result').classList.add('hidden'); $('resultVideo').pause(); }
-$('saveBtn').onclick = async () => { if (!lastResult) return; await saveFile(lastResult.blob, lastResult.name); $('saveBtn').textContent = '✓ تم، احفظ مرة ثانية'; };
 $('discardBtn').onclick = closeResult;
 $('againBtn').onclick = closeResult;
 $('bfSave').onclick = async () => {
@@ -631,7 +650,9 @@ $('bfSave').onclick = async () => {
 
 // ---------- compare before / after ----------
 let cmpBeforeUrl = null, cmpAfterUrl = null, cmpPos = 0.5;
-$('compareBtn').onclick = async () => {
+$('toastCmp').onclick = () => { $('toast').classList.add('hidden'); openCompare(); };
+$('compareBtn').onclick = () => openCompare();
+async function openCompare() {
   if (!current || !lastStill) return;
   closeResult();
   stopAll(); stopStream();
@@ -644,7 +665,7 @@ $('compareBtn').onclick = async () => {
   show('compare');
   layout();
   setCmp(0.5);
-};
+}
 function setCmp(p) {
   cmpPos = clamp(p, 0, 1);
   $('cmpAfter').style.clipPath = `inset(0 0 0 ${cmpPos * 100}%)`;
@@ -683,7 +704,7 @@ $('cmpImage').onclick = async () => {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   drawSplit(c.getContext('2d'), before, after, w, h, cmpPos);
   const blob = await toJpeg(c, 0.93);
-  showResult({ blob, kind: 'image', name: `${safeName(current.name)} voor-na ${today()}.jpg`, info: 'صورة مقارنة قبل/بعد' });
+  afterCapture({ blob, kind: 'image', name: `${safeName(current.name)} voor-na ${today()}.jpg`, info: 'صورة مقارنة قبل/بعد' });
 };
 $('cmpVideo').onclick = async () => {
   const before = await loadImg(current.blob), after = await loadImg(lastStill.blob);
@@ -698,7 +719,7 @@ $('cmpVideo').onclick = async () => {
       const p = t < 1 ? 1 : t < 3 ? 1 - ease((t - 1) / 2) : 0;
       drawSplit(ctx, before, after, w, h, p);
     });
-    showResult({ blob, kind: 'video', name: `${safeName(current.name)} voor-na ${today()}.${extOf(blob.type)}`, info: 'فيديو مقارنة 4 ثوانٍ' });
+    afterCapture({ blob, kind: 'video', name: `${safeName(current.name)} voor-na ${today()}.${extOf(blob.type)}`, info: 'فيديو مقارنة 4 ثوانٍ' });
   } catch (e) { alert('تعذّر: ' + e.message); }
   $('cmpVideo').textContent = '🎬 فيديو مقارنة';
 };

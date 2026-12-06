@@ -35,7 +35,7 @@
         <li>أو اختر فيديو قديمًا من معرض الصور واختر اللحظة.</li>
         <li>بعدها افتح الشغلة: الصورة القديمة شفافة فوق الكاميرا.</li>
         <li>حرّك الجوال حتى يصير «التطابق» أخضر والميزان أخضر.</li>
-        <li>صوّر فيديو أو تايم لابس أو صورة، واحفظ في الجوال.</li>
+        <li>صوّر فيديو أو تايم لابس أو صورة: ينحفظ وحده في الاستوديو (ألبوم Download).</li>
         <li>بعد الصورة: «↔️ قارن» يصنع لك مقارنة قبل/بعد جاهزة للنشر.</li>
       </ol>
     </details>
@@ -151,14 +151,16 @@
   </div>
 </section>
 
-<!-- result sheet -->
+<!-- short notice after saving -->
+<div id="toast" class="toast hidden"><span id="toastText"></span><button id="toastCmp" class="hidden">↔️ قارن</button></div>
+
+<!-- result sheet (new job: save as «before») -->
 <div id="result" class="result hidden">
   <div class="result-box">
     <video id="resultVideo" playsinline controls class="hidden"></video>
     <img id="resultImg" class="hidden" alt="">
     <p id="resultInfo" class="hint"></p>
-    <button id="saveBtn" class="big-btn">💾 احفظ في الجوال</button>
-    <p class="hint">iPhone: «Bewaar video / Bewaar afbeelding» · Android: «Galerij» أو «Foto's»</p>
+    
     <div id="beforeForm" class="before-form hidden">
       <b>📌 احفظها كصورة «قبل» لهذه الشغلة</b>
       <input id="bfName" class="name-in" placeholder="اسم الشغلة">

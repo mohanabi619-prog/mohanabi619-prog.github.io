@@ -174,3 +174,11 @@ h2 { font-size: 16px; margin: 6px 0 0; }
 .tag { position: absolute; top: 12px; background: rgba(0,0,0,.6); color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 16px; letter-spacing: 1px; }
 .tag-l { left: 12px; } .tag-r { right: 12px; background: var(--red); }
 .cmp-hint { margin: 0; text-align: center; color: #fff; }
+
+/* saved notice */
+.toast {
+  position: fixed; left: 50%; bottom: calc(210px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: #18a058; color: #fff; padding: 10px 14px; border-radius: 14px; font-weight: 800; font-size: 16px;
+  display: flex; align-items: center; gap: 10px; z-index: 20; box-shadow: 0 6px 20px rgba(0,0,0,.4); white-space: nowrap;
+}
+.toast button { border: 0; background: #fff; color: var(--ink); border-radius: 10px; padding: 7px 10px; font-weight: 800; }
