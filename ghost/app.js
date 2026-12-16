@@ -12,8 +12,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 // ---------- storage (IndexedDB, on the phone only) ----------
 function db() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open('zuidert-ghost', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('refs', { keyPath: 'id' });
+    const r = indexedDB.open('zuidert-ghost', 2);
+    r.onupgradeneeded = () => { const d = r.result; for (const s of ['refs', 'clips']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });

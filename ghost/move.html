@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1b1b1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ghost">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Zuidert Ghost</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. home -->
+<section id="home" class="screen">
+  <header class="bar"><a href="./" class="icon-btn" title="رجوع">→</a> 🎥 شبح متحرك <span class="ghost-ico">👻</span></header>
+  <div class="home-body">
+    <p class="lead">الفيديو القديم يمشي شفاف فوق الكاميرا، وأنت تمشي نفس الحركة.</p>
+    <button id="newBeforeBtn" class="big-btn">🎥 شغلة جديدة: صوّر «قبل»</button>
+    <label class="big-btn alt">
+      📂 اختر فيديو قديم
+      <input id="fileInput" type="file" accept="video/*" hidden>
+    </label>
+    <h2 id="savedTitle" class="hidden">المقاطع المحفوظة</h2>
+    <div id="savedList" class="saved"></div>
+    <details class="howto">
+      <summary>كيف أستعمله؟</summary>
+      <ol>
+        <li>اختر الفيديو القديم، وحدد بداية ونهاية المقطع (مثلًا 5 أو 10 ثوانٍ).</li>
+        <li>الكاميرا تفتح والشبح واقف على أول لقطة. اتبع التعليمات الكبيرة في النص حتى يصير الإطار أخضر.</li>
+        <li>لما يصير «جاهز ✓» يبدأ العد 3، 2، 1 ويبدأ التصوير وحده (أو اضغط الزر الأحمر).</li>
+        <li>الشبح يمشي بنفس سرعة الفيديو القديم: لاحقه وخلّ الإطار أخضر. التصوير يوقف وحده في نهاية المقطع.</li>
+        <li>تبي تتدرّب أول؟ اضغط 🏃 «تجربة»: الشبح يمشي بدون تصوير.</li>
+        <li>بعدها «↔️ قارن»: قبل وبعد مع بعض، ثانية بثانية، وتحفظ فيديو المقارنة.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- 2. choose the part of the old video -->
+<section id="pick" class="screen hidden">
+  <header class="bar">
+    <button id="pickBack" class="icon-btn">→</button>
+    <span>حدد المقطع</span>
+  </header>
+  <div class="pick-body">
+    <div class="pick-media"><video id="pickVideo" playsinline muted preload="auto"></video></div>
+    <div class="seg-bar"><i id="segFill"></i><b id="segHead"></b></div>
+    <input id="pickRange" type="range" min="0" max="1000" value="0">
+    <div class="pick-row">
+      <button id="stepBack" class="small-btn">‹ 0.1</button>
+      <span id="pickTime" class="time">0:00.0</span>
+      <button id="stepFwd" class="small-btn">0.1 ›</button>
+    </div>
+    <div class="pick-row2">
+      <button id="setStart" class="small-btn">⏮ البداية هنا</button>
+      <button id="playSeg" class="small-btn strong">▶ شوف المقطع</button>
+      <button id="setEnd" class="small-btn">النهاية هنا ⏭</button>
+    </div>
+    <p id="segText" class="seg-text"></p>
+    <input id="refName" class="name-in" placeholder="اسم الشغلة (مثلا: ممر الدرج)">
+    <textarea id="refNote" class="name-in" rows="2" placeholder="ملاحظة: مكان البداية، الارتفاع، سرعة المشي... (اختياري)"></textarea>
+    <button id="useClip" class="big-btn">✓ استعمل هذا المقطع</button>
+  </div>
+</section>
+
+<!-- 3. camera -->
+<section id="cam" class="screen cam hidden">
+  <div id="stage" class="stage">
+    <video id="live" playsinline muted autoplay></video>
+    <video id="ghostVid" class="ghost" playsinline muted preload="auto"></video>
+    <div id="grid" class="grid hidden"><i></i><i></i><i></i><i></i></div>
+    <div id="level" class="level hidden"><i class="l"></i><i class="c"></i><i class="r"></i></div>
+    <div id="frame" class="frame"></div>
+    <div class="prog"><i id="progFill"></i></div>
+    <div id="flash" class="flash"></div>
+  </div>
+  <div id="guide" class="guide hidden"><div id="gBig" class="g-big"></div><div id="gWord" class="g-word"></div><div id="gMore" class="g-more hidden"></div></div>
+  <div id="countdown" class="countdown hidden"></div>
+  <div id="rotateHint" class="rotate hidden">↻ لف الجوال<br><small id="rotateText"></small></div>
+  <div id="camError" class="cam-error hidden"></div>
+
+  <div class="cam-top">
+    <button id="camBack" class="icon-btn">→</button>
+    <span id="camName" class="cam-name"></span>
+    <button id="noteBtn" class="icon-btn hidden" title="الملاحظة">📝</button>
+    <button id="autoBtn" class="pill-btn" title="يبدأ التصوير وحده لما يصير التطابق أخضر">🤖 تلقائي</button>
+    <button id="gridBtn" class="icon-btn" title="شبكة">#</button>
+  </div>
+  <div class="cam-info">
+    <span id="stateBadge" class="badge-pill hidden"></span>
+    <span id="matchBadge" class="badge-pill hidden"></span>
+  </div>
+  <div id="noteBox" class="note-box hidden">
+    <textarea id="noteEdit" rows="3" placeholder="ملاحظة: مكان البداية، الارتفاع..."></textarea>
+    <button id="noteSave" class="small-btn">حفظ</button>
+  </div>
+  <div id="recBadge" class="rec-badge hidden"><span class="rdot"></span> <span id="recTime">0:00</span></div>
+
+  <div class="cam-bottom">
+    <div class="rec-row">
+      <button id="practiceBtn" class="round-btn" title="تجربة بدون تصوير">🏃</button>
+      <button id="recBtn" class="rec-btn" title="تصوير"><span></span></button>
+      <button id="ghostToggle" class="round-btn" title="إخفاء/إظهار الشبح">👻</button>
+    </div>
+    <div class="ghost-ctrl" id="ghostCtrl">
+      <div class="op-row">
+        <span>👻</span>
+        <input id="opacity" type="range" min="0" max="100" value="45">
+        <span id="opVal">45%</span>
+      </div>
+      <div class="mode-row">
+        <button id="rewindBtn" class="mode">⏮ للبداية</button>
+        <button id="holdBtn" class="mode hold">👁 اضغط: القديم</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. compare before / after, in sync -->
+<section id="compare" class="screen cam hidden">
+  <div id="cmpStage" class="stage">
+    <video id="cmpBefore" playsinline muted preload="auto"></video>
+    <video id="cmpAfter" playsinline muted preload="auto"></video>
+    <div id="cmpLine" class="cmp-line"><span>⇆</span></div>
+    <b class="tag tag-l">VOOR</b><b class="tag tag-r">NA</b>
+  </div>
+  <div class="cam-top">
+    <button id="cmpBack" class="icon-btn">→</button>
+    <span class="cam-name">قبل / بعد</span>
+  </div>
+  <div class="cam-bottom">
+    <div class="cmp-ctrl">
+      <button id="cmpPlay" class="round-btn">▶</button>
+      <input id="cmpSeek" type="range" min="0" max="1000" value="0">
+      <span id="cmpTime" class="time">0:00</span>
+    </div>
+    <div class="mode-row">
+      <button id="cmpLineMode" class="mode on">⇆ خط</button>
+      <button id="cmpSbsMode" class="mode">◫ جنب بعض</button>
+    </div>
+    <button id="cmpExport" class="big-btn">🎬 احفظ فيديو المقارنة</button>
+  </div>
+</section>
+
+<div id="toast" class="toast hidden"><span id="toastText"></span></div>
+
+<!-- result sheet -->
+<div id="result" class="result hidden">
+  <div class="result-box">
+    <video id="resultVideo" playsinline controls></video>
+    <p id="resultInfo" class="hint"></p>
+    <div id="beforeForm" class="before-form hidden">
+      <b>📌 احفظه كمقطع «قبل» لهذه الشغلة</b>
+      <input id="bfName" class="name-in" placeholder="اسم الشغلة">
+      <textarea id="bfNote" class="name-in" rows="2" placeholder="ملاحظة: مكان البداية، الارتفاع، سرعة المشي..."></textarea>
+      <button id="bfSave" class="small-btn strong">📌 احفظ كـ «قبل»</button>
+    </div>
+    <button id="compareBtn" class="small-btn strong hidden">↔️ قارن مع «قبل»</button>
+    <div class="result-row">
+      <button id="discardBtn" class="small-btn">✕ إغلاق</button>
+      <button id="againBtn" class="small-btn">↺ صوّر من جديد</button>
+    </div>
+  </div>
+</div>
+
+<script src="move.js"></script>
+</body>
+</html>

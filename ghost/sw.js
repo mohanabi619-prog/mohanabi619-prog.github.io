@@ -1,6 +1,6 @@
 // Offline support: the app works at the job site without internet after the first visit.
-const VERSION = 'ghost-v3';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'ghost-v4';
+const FILES = ['./', 'index.html', 'still.html', 'move.html', 'style.css', 'app.js', 'move.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
