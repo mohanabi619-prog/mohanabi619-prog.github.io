@@ -249,19 +249,48 @@ function visibleCrop() {
   const sh = vw / r; return { sx: 0, sy: (vh - sh) / 2, sw: vw, sh };
 }
 
-// ---------- ghost look ----------
+// ---------- ghost look: see-through picture or bright outline ----------
+let look = localStorage.getItem('ghost.look') || 'lines';
 function applyLook() {
   const op = $('opacity').value / 100;
   $('opVal').textContent = $('opacity').value + '%';
-  $('ghostVid').classList.toggle('hidden', !current || !ghostOn);
-  gv.style.opacity = op;
+  const vis = !!current && ghostOn;
+  // the video keeps playing under the outline (opacity 0), so the outline can be drawn from it
+  gv.classList.toggle('hidden', !vis);
+  gv.style.opacity = look === 'pic' ? op : 0;
+  $('edgeCv').classList.toggle('hidden', !vis || look !== 'lines');
+  $('edgeCv').style.opacity = Math.min(1, 0.35 + op);
+  $('lookPic').classList.toggle('on', look === 'pic');
+  $('lookLines').classList.toggle('on', look === 'lines');
   $('ghostToggle').classList.toggle('off', !ghostOn);
 }
 $('opacity').addEventListener('input', applyLook);
 $('ghostToggle').onclick = () => { ghostOn = !ghostOn; applyLook(); };
+$('lookPic').onclick = () => { look = 'pic'; localStorage.setItem('ghost.look', look); applyLook(); };
+$('lookLines').onclick = () => { look = 'lines'; localStorage.setItem('ghost.look', look); applyLook(); };
+// outline of the old video, redrawn about 15 times a second
+const EW = 220;
+let lastEdge = 0;
+function drawEdges(now) {
+  const cv = $('edgeCv');
+  if (cv.classList.contains('hidden') || !gv.videoWidth || now - lastEdge < 66) return;
+  lastEdge = now;
+  const h = Math.round(EW * gv.videoHeight / gv.videoWidth);
+  if (cv.width !== EW || cv.height !== h) { cv.width = EW; cv.height = h; }
+  const g = gradImg(gv, 0, 0, gv.videoWidth, gv.videoHeight, EW, h);
+  const sorted = Float32Array.from(g.m).sort();
+  const thr = Math.max(6, sorted[Math.floor(sorted.length * 0.88)]);
+  const ctx = cv.getContext('2d');
+  const out = ctx.createImageData(EW, h);
+  for (let i = 0; i < EW * h; i++) {
+    const v = g.m[i];
+    if (v >= thr) { out.data[i * 4] = 0; out.data[i * 4 + 1] = 240; out.data[i * 4 + 2] = 255; out.data[i * 4 + 3] = Math.min(255, 150 + (v - thr) * 6); }
+  }
+  ctx.putImageData(out, 0, 0);
+}
 $('gridBtn').onclick = () => { $('grid').classList.toggle('hidden'); $('gridBtn').classList.toggle('on'); };
 const hold = $('holdBtn');
-hold.addEventListener('pointerdown', (e) => { e.preventDefault(); hold.classList.add('down'); gv.classList.remove('hidden'); gv.style.opacity = 1; });
+hold.addEventListener('pointerdown', (e) => { e.preventDefault(); hold.classList.add('down'); gv.classList.remove('hidden'); gv.style.opacity = 1; $('edgeCv').classList.add('hidden'); });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => hold.addEventListener(ev, () => { hold.classList.remove('down'); applyLook(); }));
 hold.addEventListener('contextmenu', (e) => e.preventDefault());
 $('rewindBtn').onclick = async () => { if (state === 'rec' || state === 'count') return; gv.pause(); await seekTo(gv, current.start); setState('idle'); };
@@ -355,67 +384,70 @@ function measure() {
     const v = ncc(A.m, B.m, w, h, s, dx, dy);
     if (v > best + 0.002) { best = v; bdx = dx; bdy = dy; bs = s; }
   }
-  return { pct: Math.round(clamp((zero - 0.3) / 0.55, 0, 1) * 100), dx: bdx, dy: bdy, s: bs, gain: best - zero };
+  return { pct: Math.round(clamp((zero - 0.3) / 0.55, 0, 1) * 100), dx: bdx, dy: bdy, s: bs, gain: best - zero, best };
 }
-// turn a measurement into instructions, biggest correction first
-function instructions(r) {
-  const out = [];
-  if (r.gain > 0.05) {
+// Smooth the measurements, forgive small differences, and show one instruction at a time.
+let sm = null;                 // smoothed {pct, dx, dy, s}
+let isGood = false;            // easy to stay green, a bit harder to become green
+let shown = null, shownAt = 0, cand = null, candRun = 0;
+function smooth(r) {
+  if (!sm) { sm = { ...r }; return sm; }
+  const a = 0.45;
+  for (const k of ['pct', 'dx', 'dy', 's', 'best']) sm[k] = sm[k] * (1 - a) + r[k] * a;
+  sm.gain = r.gain;
+  return sm;
+}
+function oneInstruction(r) {
+  const opts = [];
+  if (r.gain > 0.06) {
     // content shifted right in the camera = the camera points too far left = move right
-    if (Math.abs(r.dx) >= 2) out.push({ big: r.dx > 0 ? '→' : '←', word: r.dx > 0 ? 'يمين' : 'يسار', amount: Math.abs(r.dx) });
-    if (Math.abs(r.dy) >= 2) out.push({ big: r.dy > 0 ? '↓' : '↑', word: r.dy > 0 ? 'تحت' : 'فوق', amount: Math.abs(r.dy) });
-    // things look smaller than in the old video = too far away = go closer
-    if (r.s !== 1) out.push({ big: r.s > 1 ? '🔍+' : '🔍−', word: r.s > 1 ? 'قرّب' : 'بعّد', amount: Math.abs(r.s - 1) * 60 });
+    if (Math.abs(r.dx) >= 3) opts.push({ big: r.dx > 0 ? '→' : '←', word: r.dx > 0 ? 'يمين' : 'يسار', amount: Math.abs(r.dx) });
+    if (Math.abs(r.dy) >= 3) opts.push({ big: r.dy > 0 ? '↓' : '↑', word: r.dy > 0 ? 'تحت' : 'فوق', amount: Math.abs(r.dy) });
+    // things look smaller than in the old video = too far away = step closer
+    if (Math.abs(r.s - 1) >= 0.07) opts.push({ big: r.s > 1 ? '🔍＋' : '🔍－', word: r.s > 1 ? 'قرّب' : 'بعّد', amount: Math.abs(r.s - 1) * 50 });
   }
   const td = tiltDiff();
-  if (td != null && Math.abs(td) > 1.5) out.push({ big: '⟲', word: 'عدّل الميلان', amount: Math.abs(td) });
-  return out.sort((a, b) => b.amount - a.amount);
+  if (td != null && Math.abs(td) > 2.5) opts.push({ big: '⟲', word: 'عدّل الميلان', amount: Math.abs(td) });
+  opts.sort((a, b) => b.amount - a.amount);
+  return opts[0] || null;
 }
-let lastCheck = 0, okRun = 0, lastR = null;
+let lastCheck = 0, okRun = 0;
 function guide(now) {
-  const g = $('guide'), f = $('frame'), b = $('matchBadge');
-  const active = current && !$('cam').classList.contains('hidden') && state !== 'done';
-  if (!active) { g.classList.add('hidden'); f.className = 'frame'; b.classList.add('hidden'); return; }
-  if (now - lastCheck < (state === 'idle' ? 400 : 300)) return;
+  const g = $('guide'), f = $('frame');
+  const active = current && !$('cam').classList.contains('hidden') && state !== 'done' && $('rotateHint').classList.contains('hidden');
+  if (!active) { g.classList.add('hidden'); f.className = 'frame'; sm = null; isGood = false; shown = null; return; }
+  if (now - lastCheck < 300) return;
   lastCheck = now;
-  const r = measure();
-  lastR = r;
-  if (!r) { g.classList.add('hidden'); f.className = 'frame'; b.classList.add('hidden'); return; }
+  const raw = measure();
+  if (!raw) { g.classList.add('hidden'); f.className = 'frame'; return; }
   g.classList.remove('hidden');
-  if (r.weak) {
-    f.className = 'frame';
-    b.classList.add('hidden');
-    $('gBig').textContent = '🔍'; $('gWord').textContent = 'وجّه الكاميرا على مكان فيه تفاصيل';
-    $('gMore').classList.add('hidden'); g.classList.remove('good');
-    okRun = 0;
+  g.classList.toggle('quiet', state === 'rec' || state === 'practice');
+  if (raw.weak) {
+    f.className = 'frame'; g.classList.remove('good'); okRun = 0;
+    $('gBig').textContent = '🔍'; $('gWord').textContent = 'صوّب على مكان فيه تفاصيل';
     return;
   }
-  const list = instructions(r);
-  const good = r.pct >= 75 && (!list.length || list[0].amount < 4);
-  f.className = 'frame ' + (good ? 'good' : r.pct >= 50 ? 'mid' : 'bad');
-  b.classList.remove('hidden');
-  b.textContent = `🎯 تطابق ${r.pct}%`;
-  b.className = 'badge-pill ' + (good ? 'good' : r.pct >= 50 ? 'mid' : '');
-  g.classList.toggle('good', good);
-  if (good) {
-    $('gBig').textContent = '✓';
-    $('gWord').textContent = state === 'idle' ? (autoOn ? 'جاهز! ثبّت الجوال' : 'جاهز! اضغط الزر الأحمر') : 'ممتاز، كمّل كذا';
-    $('gMore').classList.add('hidden');
-  } else if (list.length) {
-    $('gBig').textContent = list[0].big;
-    $('gWord').textContent = 'حرّك ' + list[0].word;
-    if (list[0].word === 'قرّب' || list[0].word === 'بعّد' || list[0].word === 'عدّل الميلان') $('gWord').textContent = list[0].word;
-    $('gMore').textContent = list.slice(1).map((x) => x.big + ' ' + x.word).join(' · ');
-    $('gMore').classList.toggle('hidden', list.length < 2);
-  } else {
-    $('gBig').textContent = '…';
-    $('gWord').textContent = 'حرّك ببطء لين يركب على الشبح';
-    $('gMore').classList.add('hidden');
+  const r = smooth(raw);
+  // judged by how far off it is (a few percent is fine), as long as the picture clearly is the same place
+  const close = r.best >= 0.45 && Math.abs(r.dx) <= 3.5 && Math.abs(r.dy) <= 3.5 && Math.abs(r.s - 1) <= 0.085;
+  const far = r.best < 0.35 || Math.abs(r.dx) > 5.5 || Math.abs(r.dy) > 5.5 || Math.abs(r.s - 1) > 0.13;
+  isGood = isGood ? !far : close;
+  f.className = 'frame ' + (isGood ? 'good' : 'mid');
+  g.classList.toggle('good', isGood);
+  let next;
+  if (isGood) next = { big: '✓', word: state === 'idle' ? (autoOn ? 'ثبّت… يبدأ وحده' : 'جاهز: اضغط الأحمر') : 'تمام، كمّل' };
+  else next = oneInstruction(r) || { big: '', word: 'قرّب من الشبح بهدوء' };
+  // change the words only when the new instruction holds for two checks, and keep each one at least 0.9 s
+  const key = next.word;
+  if (key === cand) candRun++; else { cand = key; candRun = 1; }
+  if (!shown || (key !== shown && (isGood || (candRun >= 2 && now - shownAt > 900)))) {
+    shown = key; shownAt = now;
+    $('gBig').textContent = next.big;
+    $('gWord').textContent = next.word;
   }
-  // automatic start once it stays green for a moment
   if (state === 'idle') {
-    okRun = good ? okRun + 1 : 0;
-    if (autoOn && okRun >= 3) { okRun = 0; startRecFlow(); }
+    okRun = isGood ? okRun + 1 : 0;
+    if (autoOn && okRun >= 4) { okRun = 0; startRecFlow(); }
   }
 }
 
@@ -430,7 +462,7 @@ function setState(s) {
   for (const id of ['practiceBtn', 'rewindBtn', 'autoBtn']) $(id).disabled = busyStates.includes(s);
   const sb = $('stateBadge');
   sb.classList.toggle('hidden', !current || !['idle', 'practice'].includes(s));
-  sb.textContent = s === 'practice' ? '🏃 تجربة: لاحق الشبح (ما ينصوّر)' : '⏸ الشبح واقف على أول لقطة';
+  sb.textContent = s === 'practice' ? '🏃 تدريب (ما ينصوّر)' : '⏸ أول لقطة: طابق الخطوط';
   if (s === 'idle') { okRun = 0; $('progFill').style.width = '0%'; }
 }
 let counting = null;
@@ -529,7 +561,7 @@ function track() {
     else stopPractice();
   }
 }
-function loop(now) { drawLevel(); guide(now); track(); requestAnimationFrame(loop); }
+function loop(now) { drawLevel(); drawEdges(now); guide(now); track(); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 function stopAll() {
   if (counting) counting.cancelled = true;

@@ -20,7 +20,7 @@
 <section id="home" class="screen">
   <header class="bar"><a href="./" class="icon-btn" title="رجوع">→</a> 🎥 شبح متحرك <span class="ghost-ico">👻</span></header>
   <div class="home-body">
-    <p class="lead">الفيديو القديم يمشي شفاف فوق الكاميرا، وأنت تمشي نفس الحركة.</p>
+    <p class="lead">الفيديو القديم يظهر كخطوط فوق الكاميرا. امشِ نفس الحركة وخلّ الخطوط فوق الأشياء.</p>
     <button id="newBeforeBtn" class="big-btn">🎥 شغلة جديدة: صوّر «قبل»</button>
     <label class="big-btn alt">
       📂 اختر فيديو قديم
@@ -31,13 +31,11 @@
     <details class="howto">
       <summary>كيف أستعمله؟</summary>
       <ol>
-        <li>اختر الفيديو القديم، وحدد بداية ونهاية المقطع (مثلًا 5 أو 10 ثوانٍ).</li>
-        <li>الكاميرا تفتح والشبح واقف على أول لقطة. اتبع التعليمات الكبيرة في النص حتى يصير الإطار أخضر.</li>
-        <li>لما يصير «جاهز ✓» يبدأ العد 3، 2، 1 ويبدأ التصوير وحده (أو اضغط الزر الأحمر).</li>
-        <li>الشبح يمشي بنفس سرعة الفيديو القديم: لاحقه وخلّ الإطار أخضر. التصوير يوقف وحده في نهاية المقطع.</li>
-        <li>تبي تتدرّب أول؟ اضغط 🏃 «تجربة»: الشبح يمشي بدون تصوير.</li>
-        <li>بعدها «↔️ قارن»: قبل وبعد مع بعض، ثانية بثانية، وتحفظ فيديو المقارنة.</li>
+        <li><b>اختر الفيديو القديم</b> وحدد بدايته ونهايته.</li>
+        <li><b>طابق الخطوط</b> مع الأشياء في الكاميرا، واتبع السهم الكبير. لما يصير الإطار <b>أخضر</b> يبدأ التصوير وحده.</li>
+        <li><b>امشِ مع الخطوط</b> لين يخلص المقطع. يوقف وحده، وبعدها «↔️ قارن».</li>
       </ol>
+      <p class="hint">مش لازم يكون مطابق 100٪: قريب يكفي. 🏃 = تدريب بدون تصوير.</p>
     </details>
   </div>
 </section>
@@ -74,13 +72,14 @@
   <div id="stage" class="stage">
     <video id="live" playsinline muted autoplay></video>
     <video id="ghostVid" class="ghost" playsinline muted preload="auto"></video>
+    <canvas id="edgeCv" class="ghost edge-cv hidden"></canvas>
     <div id="grid" class="grid hidden"><i></i><i></i><i></i><i></i></div>
     <div id="level" class="level hidden"><i class="l"></i><i class="c"></i><i class="r"></i></div>
     <div id="frame" class="frame"></div>
     <div class="prog"><i id="progFill"></i></div>
     <div id="flash" class="flash"></div>
   </div>
-  <div id="guide" class="guide hidden"><div id="gBig" class="g-big"></div><div id="gWord" class="g-word"></div><div id="gMore" class="g-more hidden"></div></div>
+  <div id="guide" class="guide hidden"><div id="gBig" class="g-big"></div><div id="gWord" class="g-word"></div></div>
   <div id="countdown" class="countdown hidden"></div>
   <div id="rotateHint" class="rotate hidden">↻ لف الجوال<br><small id="rotateText"></small></div>
   <div id="camError" class="cam-error hidden"></div>
@@ -94,7 +93,6 @@
   </div>
   <div class="cam-info">
     <span id="stateBadge" class="badge-pill hidden"></span>
-    <span id="matchBadge" class="badge-pill hidden"></span>
   </div>
   <div id="noteBox" class="note-box hidden">
     <textarea id="noteEdit" rows="3" placeholder="ملاحظة: مكان البداية، الارتفاع..."></textarea>
@@ -111,12 +109,14 @@
     <div class="ghost-ctrl" id="ghostCtrl">
       <div class="op-row">
         <span>👻</span>
-        <input id="opacity" type="range" min="0" max="100" value="45">
-        <span id="opVal">45%</span>
+        <input id="opacity" type="range" min="0" max="100" value="55">
+        <span id="opVal">55%</span>
       </div>
       <div class="mode-row">
+        <button id="lookLines" class="mode">✏️ خطوط</button>
+        <button id="lookPic" class="mode">👻 صورة</button>
         <button id="rewindBtn" class="mode">⏮ للبداية</button>
-        <button id="holdBtn" class="mode hold">👁 اضغط: القديم</button>
+        <button id="holdBtn" class="mode hold">👁 القديم</button>
       </div>
     </div>
   </div>

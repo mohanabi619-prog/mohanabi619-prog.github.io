@@ -219,3 +219,14 @@ a.icon-btn { display: inline-flex; align-items: center; justify-content: center;
 .cmp-line.hidden { display: none; }
 @media (orientation: landscape) { .guide { top: 45%; } .guide .g-big { font-size: 70px; } }
 #cmpTime { white-space: nowrap; min-width: 72px; text-align: center; }
+
+/* v4: outline ghost, calmer guide */
+.stage .edge-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: auto; }
+.frame { border-width: 5px; transition: border-color .5s; }
+.frame.mid { border-color: rgba(255,255,255,.35); }
+.guide .g-big { transition: opacity .3s; min-height: 1em; }
+.guide.quiet { top: auto; bottom: 30%; }
+.guide.quiet .g-big { font-size: 54px; }
+.guide.quiet .g-word { font-size: 20px; padding: 2px 12px; }
+.guide.quiet.good { opacity: .55; }
+.mode-row .mode { padding: 10px 4px; font-size: 13px; }

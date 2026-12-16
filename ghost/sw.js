@@ -1,5 +1,5 @@
 // Offline support: the app works at the job site without internet after the first visit.
-const VERSION = 'ghost-v4';
+const VERSION = 'ghost-v5';
 const FILES = ['./', 'index.html', 'still.html', 'move.html', 'style.css', 'app.js', 'move.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
