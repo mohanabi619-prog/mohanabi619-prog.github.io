@@ -33,7 +33,7 @@
       <ol>
         <li><b>اختر الفيديو القديم</b> وحدد بدايته ونهايته.</li>
         <li><b>طابق الخطوط</b> مع الأشياء في الكاميرا، واتبع السهم الكبير. لما يصير الإطار <b>أخضر</b> يبدأ التصوير وحده.</li>
-        <li><b>امشِ مع الخطوط</b> لين يخلص المقطع. يوقف وحده، وبعدها «↔️ قارن».</li>
+        <li><b>امشِ مع الخطوط</b> لين يخلص المقطع. يوقف وحده، وفيديو «بعد» ينحفظ في الاستوديو جاهز للمونتاج.</li>
       </ol>
       <p class="hint">مش لازم يكون مطابق 100٪: قريب يكفي. 🏃 = تدريب بدون تصوير.</p>
     </details>
@@ -122,37 +122,12 @@
   </div>
 </section>
 
-<!-- 4. compare before / after, in sync -->
-<section id="compare" class="screen cam hidden">
-  <div id="cmpStage" class="stage">
-    <video id="cmpBefore" playsinline muted preload="auto"></video>
-    <video id="cmpAfter" playsinline muted preload="auto"></video>
-    <div id="cmpLine" class="cmp-line"><span>⇆</span></div>
-    <b class="tag tag-l">VOOR</b><b class="tag tag-r">NA</b>
-  </div>
-  <div class="cam-top">
-    <button id="cmpBack" class="icon-btn">→</button>
-    <span class="cam-name">قبل / بعد</span>
-  </div>
-  <div class="cam-bottom">
-    <div class="cmp-ctrl">
-      <button id="cmpPlay" class="round-btn">▶</button>
-      <input id="cmpSeek" type="range" min="0" max="1000" value="0">
-      <span id="cmpTime" class="time">0:00</span>
-    </div>
-    <div class="mode-row">
-      <button id="cmpLineMode" class="mode on">⇆ خط</button>
-      <button id="cmpSbsMode" class="mode">◫ جنب بعض</button>
-    </div>
-    <button id="cmpExport" class="big-btn">🎬 احفظ فيديو المقارنة</button>
-  </div>
-</section>
-
 <div id="toast" class="toast hidden"><span id="toastText"></span></div>
 
 <!-- result sheet -->
 <div id="result" class="result hidden">
   <div class="result-box">
+    <b id="resultTitle" class="result-title"></b>
     <video id="resultVideo" playsinline controls></video>
     <p id="resultInfo" class="hint"></p>
     <div id="beforeForm" class="before-form hidden">
@@ -161,9 +136,8 @@
       <textarea id="bfNote" class="name-in" rows="2" placeholder="ملاحظة: مكان البداية، الارتفاع، سرعة المشي..."></textarea>
       <button id="bfSave" class="small-btn strong">📌 احفظ كـ «قبل»</button>
     </div>
-    <button id="compareBtn" class="small-btn strong hidden">↔️ قارن مع «قبل»</button>
     <div class="result-row">
-      <button id="discardBtn" class="small-btn">✕ إغلاق</button>
+      <button id="discardBtn" class="small-btn strong">✓ خلاص</button>
       <button id="againBtn" class="small-btn">↺ صوّر من جديد</button>
     </div>
   </div>

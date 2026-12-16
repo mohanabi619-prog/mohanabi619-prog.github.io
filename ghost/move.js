@@ -1,7 +1,7 @@
 // Zuidert Ghost: moving ghost. The old clip plays see-through over the camera while you film the same movement,
 // with big instructions (right / left / up / down / closer / farther / tilt). Everything stays on the phone.
 const $ = (id) => document.getElementById(id);
-const screens = ['home', 'pick', 'cam', 'compare'];
+const screens = ['home', 'pick', 'cam'];
 function show(name) { for (const s of screens) $(s).classList.toggle('hidden', s !== name); }
 const fmt = (t) => { const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(1).padStart(4, '0')}`; };
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -239,7 +239,6 @@ function layout() {
   const refPortrait = r < 1, screenPortrait = W / H < 1;
   $('rotateHint').classList.toggle('hidden', !current || refPortrait === screenPortrait || Math.abs(r - 1) < 0.15);
   $('rotateText').textContent = refPortrait ? 'الفيديو القديم عمودي' : 'الفيديو القديم أفقي';
-  if (!$('compare').classList.contains('hidden')) layoutCompare();
 }
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', () => setTimeout(layout, 300));
@@ -522,10 +521,10 @@ function startRecording() {
     releaseAwake();
     gv.pause();
     setState('done');
-    const name = `${safeName(current?.name)} ${current ? 'na' : 'voor'} ${today()} ${Date.now() % 100000}.${extOf(type)}`;
+    const name = `${safeName(current?.name)} ${current ? 'NA' : 'VOOR'} ${today()} ${String(new Date().getHours()).padStart(2, '0')}${String(new Date().getMinutes()).padStart(2, '0')}.${extOf(type)}`;
     autoSave(blob, name);
     lastAfter = { blob, secs, w: live.videoWidth, h: live.videoHeight };
-    showResult(blob, `✓ انحفظ في الاستوديو · ${fmtClock(secs)} (${secs.toFixed(1)} ث)`);
+    showResult(blob, name, secs);
   };
   recorder.start(1000);
   recStart = performance.now();
@@ -572,18 +571,19 @@ function stopAll() {
 
 // ---------- result sheet ----------
 let resultUrl = null, lastAfter = null;
-function showResult(blob, info) {
+function showResult(blob, name, secs) {
   if (resultUrl) URL.revokeObjectURL(resultUrl);
   resultUrl = URL.createObjectURL(blob);
   $('resultVideo').src = resultUrl;
-  $('resultInfo').textContent = info;
+  $('resultTitle').textContent = current ? '✓ فيديو «بعد» انحفظ في الاستوديو' : '✓ فيديو «قبل» انحفظ في الاستوديو';
+  $('resultInfo').textContent = `${name} · ${secs.toFixed(1)} ث`;
   $('beforeForm').classList.toggle('hidden', !!current);
-  $('compareBtn').classList.toggle('hidden', !current);
+  $('againBtn').textContent = current ? '↺ صوّر «بعد» من جديد' : '↺ صوّر من جديد';
   $('bfName').value = ''; $('bfNote').value = '';
   $('result').classList.remove('hidden');
 }
 function closeResult() { $('result').classList.add('hidden'); $('resultVideo').pause(); }
-$('discardBtn').onclick = () => { closeResult(); resetForNext(); };
+$('discardBtn').onclick = () => { closeResult(); stopAll(); stopStream(); show('home'); renderSaved(); };
 $('againBtn').onclick = () => { closeResult(); resetForNext(); };
 async function resetForNext() {
   if (current) { gv.pause(); await seekTo(gv, current.start); }
@@ -600,165 +600,6 @@ $('bfSave').onclick = async () => {
   closeResult();
   alert('✓ محفوظ. ترجع له من الصفحة وقت ما تبي (بعد يوم، أسبوع أو شهر).');
   stopAll(); stopStream(); show('home'); renderSaved();
-};
-$('compareBtn').onclick = () => openCompare();
-
-// ---------- compare before / after, frame by frame in sync ----------
-const cb = $('cmpBefore'), ca = $('cmpAfter');
-let cmpUrls = [], cmpPos = 0.5, cmpMode = 'line', cmpLen = 0, cmpRun = false;
-async function openCompare() {
-  if (!current || !lastAfter) return;
-  closeResult();
-  stopAll(); stopStream();
-  cmpUrls.forEach((u) => URL.revokeObjectURL(u));
-  cmpUrls = [URL.createObjectURL(current.blob), URL.createObjectURL(lastAfter.blob)];
-  cb.src = cmpUrls[0]; ca.src = cmpUrls[1];
-  cmpLen = Math.min(current.end - current.start, lastAfter.secs);
-  show('compare');
-  await Promise.all([once(cb, 'loadeddata'), once(ca, 'loadeddata')]);
-  await cmpSeekTo(0);
-  layoutCompare();
-  setCmp(0.5);
-}
-function cmpBox() {
-  // side by side: next to each other for upright clips, above each other for wide ones
-  const r = current.w / current.h;
-  if (cmpMode === 'line') return { r, split: null };
-  return r < 1 ? { r: r * 2, split: 'h' } : { r: r / 2, split: 'v' };
-}
-function layoutCompare() {
-  const W = window.innerWidth, H = window.innerHeight, { r, split } = cmpBox();
-  let bw, bh;
-  if (W / H > r) { bh = H; bw = H * r; } else { bw = W; bh = W / r; }
-  Object.assign($('cmpStage').style, { width: bw + 'px', height: bh + 'px', left: (W - bw) / 2 + 'px', top: (H - bh) / 2 + 'px' });
-  const full = { left: '0', top: '0', width: '100%', height: '100%' };
-  if (!split) { Object.assign(cb.style, full); Object.assign(ca.style, full); }
-  else if (split === 'h') { Object.assign(cb.style, { ...full, width: '50%' }); Object.assign(ca.style, { ...full, left: '50%', width: '50%' }); }
-  else { Object.assign(cb.style, { ...full, height: '50%' }); Object.assign(ca.style, { ...full, top: '50%', height: '50%' }); }
-  ca.style.clipPath = split ? 'none' : `inset(0 0 0 ${cmpPos * 100}%)`;
-  $('cmpLine').classList.toggle('hidden', !!split);
-  $('cmpStage').querySelector('.tag-r').style.top = split === 'v' ? 'calc(50% + 12px)' : '12px';
-  $('cmpLineMode').classList.toggle('on', cmpMode === 'line');
-  $('cmpSbsMode').classList.toggle('on', cmpMode === 'sbs');
-}
-function setCmp(p) {
-  cmpPos = clamp(p, 0, 1);
-  if (cmpMode === 'line') ca.style.clipPath = `inset(0 0 0 ${cmpPos * 100}%)`;
-  $('cmpLine').style.left = cmpPos * 100 + '%';
-}
-$('cmpStage').addEventListener('pointerdown', (e) => {
-  if (cmpMode !== 'line') return;
-  const st = $('cmpStage');
-  st.setPointerCapture(e.pointerId);
-  const move = (ev) => { const r = st.getBoundingClientRect(); setCmp((ev.clientX - r.left) / r.width); };
-  move(e);
-  st.onpointermove = move;
-  st.onpointerup = () => { st.onpointermove = null; };
-});
-$('cmpLineMode').onclick = () => { cmpMode = 'line'; layoutCompare(); };
-$('cmpSbsMode').onclick = () => { cmpMode = 'sbs'; layoutCompare(); };
-async function cmpSeekTo(t) {
-  t = clamp(t, 0, cmpLen);
-  await Promise.all([seekTo(cb, current.start + t), seekTo(ca, t)]);
-  showCmpTime(t);
-}
-function showCmpTime(t) { $('cmpSeek').value = Math.round(t / cmpLen * 1000); $('cmpTime').textContent = `${t.toFixed(1)} / ${cmpLen.toFixed(1)}`; }
-$('cmpSeek').addEventListener('input', () => { cmpPause(); cmpSeekTo($('cmpSeek').value / 1000 * cmpLen); });
-function cmpPause() { cmpRun = false; cb.pause(); ca.pause(); $('cmpPlay').textContent = '▶'; }
-async function cmpPlay() {
-  let t = ca.currentTime;
-  if (t >= cmpLen - 0.05) { await cmpSeekTo(0); t = 0; }
-  cmpRun = true; $('cmpPlay').textContent = '⏸';
-  await Promise.all([cb.play(), ca.play()]).catch(() => {});
-  const tick = () => {
-    if (!cmpRun) return;
-    const ta = ca.currentTime;
-    if (Math.abs(cb.currentTime - current.start - ta) > 0.12) cb.currentTime = current.start + ta;
-    showCmpTime(Math.min(ta, cmpLen));
-    if (ta >= cmpLen) { cmpPause(); return; }
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-$('cmpPlay').onclick = () => (cmpRun ? cmpPause() : cmpPlay());
-$('cmpBack').onclick = async () => { cmpPause(); show('cam'); layout(); await startStream(); resetForNext(); };
-
-function drawCover(ctx, v, x, y, w, h) {
-  const vw = v.videoWidth, vh = v.videoHeight;
-  if (!vw) return;
-  let sx = 0, sy = 0, sw = vw, sh = vh;
-  if (vw / vh > w / h) { sw = vh * w / h; sx = (vw - sw) / 2; } else { sh = vw * h / w; sy = (vh - sh) / 2; }
-  ctx.drawImage(v, sx, sy, sw, sh, x, y, w, h);
-}
-function tag(ctx, text, x, y, fs, bg) {
-  ctx.font = `800 ${fs}px Arial, sans-serif`;
-  const tw = ctx.measureText(text).width + fs * 0.6;
-  ctx.fillStyle = bg; ctx.fillRect(x, y, tw, fs * 1.3);
-  ctx.fillStyle = '#fff'; ctx.fillText(text, x + fs * 0.3, y + fs);
-  return tw;
-}
-function drawCompareFrame(ctx, W, H) {
-  const { split } = cmpBox();
-  const fs = Math.round(Math.min(W, H) / 16);
-  if (!split) {
-    drawCover(ctx, cb, 0, 0, W, H);
-    const x = Math.round(W * cmpPos);
-    ctx.save(); ctx.beginPath(); ctx.rect(x, 0, W - x, H); ctx.clip(); drawCover(ctx, ca, 0, 0, W, H); ctx.restore();
-    ctx.fillStyle = '#e8111a'; ctx.fillRect(x - Math.max(3, W / 300), 0, Math.max(6, W / 150), H);
-    if (cmpPos > 0.12) tag(ctx, 'VOOR', fs * 0.5, fs * 0.5, fs, 'rgba(0,0,0,.65)');
-    if (cmpPos < 0.88) { ctx.font = `800 ${fs}px Arial, sans-serif`; const tw = ctx.measureText('NA').width + fs * 0.6; tag(ctx, 'NA', W - tw - fs * 0.5, fs * 0.5, fs, '#e8111a'); }
-  } else if (split === 'h') {
-    drawCover(ctx, cb, 0, 0, W / 2, H); drawCover(ctx, ca, W / 2, 0, W / 2, H);
-    ctx.fillStyle = '#e8111a'; ctx.fillRect(W / 2 - 3, 0, 6, H);
-    tag(ctx, 'VOOR', fs * 0.5, fs * 0.5, fs, 'rgba(0,0,0,.65)'); tag(ctx, 'NA', W / 2 + fs * 0.5, fs * 0.5, fs, '#e8111a');
-  } else {
-    drawCover(ctx, cb, 0, 0, W, H / 2); drawCover(ctx, ca, 0, H / 2, W, H / 2);
-    ctx.fillStyle = '#e8111a'; ctx.fillRect(0, H / 2 - 3, W, 6);
-    tag(ctx, 'VOOR', fs * 0.5, fs * 0.5, fs, 'rgba(0,0,0,.65)'); tag(ctx, 'NA', fs * 0.5, H / 2 + fs * 0.5, fs, '#e8111a');
-  }
-}
-$('cmpExport').onclick = async () => {
-  if (!window.MediaRecorder) { alert('غير مدعوم في هذا المتصفح.'); return; }
-  const btn = $('cmpExport');
-  if (btn.disabled) return;
-  btn.disabled = true;
-  cmpPause();
-  const { r, split } = cmpBox();
-  const base = 1080;
-  let W, H;
-  if (r >= 1) { W = Math.min(1920, Math.round(base * r)); H = Math.round(W / r); } else { H = 1920; W = Math.round(H * r); }
-  if (!split && r < 1) { W = base; H = Math.round(base / r); }
-  W -= W % 2; H -= H % 2;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const ctx = c.getContext('2d');
-  const mime = pickMime();
-  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime || undefined, videoBitsPerSecond: 16e6 });
-  const chunks = [];
-  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  const done = new Promise((res) => { rec.onstop = res; });
-  await cmpSeekTo(0);
-  drawCompareFrame(ctx, W, H);
-  rec.start(500);
-  await Promise.all([cb.play(), ca.play()]).catch(() => {});
-  await new Promise((res) => {
-    const tick = () => {
-      const ta = ca.currentTime;
-      if (Math.abs(cb.currentTime - current.start - ta) > 0.12) cb.currentTime = current.start + ta;
-      drawCompareFrame(ctx, W, H);
-      btn.textContent = `⚙️ جاري الصنع ${Math.round(clamp(ta / cmpLen, 0, 1) * 100)}%`;
-      if (ta >= cmpLen || ca.ended) { res(); return; }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-  cb.pause(); ca.pause();
-  rec.stop();
-  await done;
-  const blob = new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' });
-  autoSave(blob, `${safeName(current.name)} voor-na ${today()}.${extOf(blob.type)}`);
-  toast('✓ فيديو المقارنة انحفظ في الاستوديو');
-  btn.textContent = '🎬 احفظ فيديو المقارنة';
-  btn.disabled = false;
 };
 
 applyLook();

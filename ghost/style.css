@@ -230,3 +230,4 @@ a.icon-btn { display: inline-flex; align-items: center; justify-content: center;
 .guide.quiet .g-word { font-size: 20px; padding: 2px 12px; }
 .guide.quiet.good { opacity: .55; }
 .mode-row .mode { padding: 10px 4px; font-size: 13px; }
+.result-title { text-align: center; font-size: 17px; color: #18a058; }
